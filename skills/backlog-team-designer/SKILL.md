@@ -9,7 +9,7 @@ Design an agent team from existing tasks, balancing completion time with agent e
 
 ## Intake and boundaries
 
-Read the supplied backlog, governing instructions and relevant local contracts. Accept Markdown task lists or structured records, including `critical-path-planner`'s `tasks.json`; that skill is optional. Preserve source IDs, requirements and dependencies. Assign stable IDs when absent and record the mapping. For a high-level plan lacking assignable tasks, identify the missing decomposition and recommend a planning workflow rather than silently expanding scope.
+Read the supplied backlog, governing instructions and relevant local contracts. Accept Markdown task lists or structured records, including `critical-path-planner`'s `tasks.json`; that skill is optional. Preserve source IDs, requirements and dependencies. Assign stable IDs when absent and record the mapping. For a high-level plan lacking assignable tasks, apply the installed `critical-path-planner` in a fresh directory to adapt and decompose the plan, validate its artifacts, then design the team without expanding scope. If only a backlog is supplied, do not invent a source plan.
 
 Carry explicit role availability, concurrency caps, budget, deadline, review independence, estimates and runtime limitations into the design. Infer missing relationships and estimates from available evidence, mark them provisional, and ask only when a gap materially changes the recommendation. Unknown relationships are not proof of independence.
 
@@ -31,6 +31,10 @@ python3 <skill-dir>/scripts/analyze_team_graph.py <output-dir>/task-graph.json >
 ```
 
 Resolve `<skill-dir>` to this skill's installed directory. Inspect graph validity and the helper's limitations. Its thresholds propose communities; they do not optimize staffing. Use the contract to evaluate clustering sensitivity and alternatives. Resolve cycles or unknown prerequisites before claiming a feasible execution plan.
+
+## Forge compatibility
+
+Use the target Forge build's observed `spawn_agents` capabilities and actual global, provider, batch, depth, budget and permission limits. Compare flat master-dispatched and phased teams; consider nested leads only if supported. Logical ownership is independent of native child identity. Plan parent-mediated handoffs using `send_to_agent` where available. Own subagents are not independent sessions addressable with `message_session`; verify any mandatory direct peer topology. Optional native delegation of independent read-only analyses must be joined before publishing. Never launch implementation agents.
 
 ## Design the team
 

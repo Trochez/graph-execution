@@ -46,11 +46,12 @@ def _check_inputs(state, record, index):
         raise ValueError("stage inputs changed; reconcile the manifest before continuing")
 
 
-def init(plan_path):
+def init(plan_path, require_adaptation=False):
     plan = fingerprint(plan_path)
     return {
         "schema_version": SCHEMA_VERSION,
         "plan": plan,
+        "require_adaptation": require_adaptation,
         "active_stage": None,
         "stages": {
             name: {"status": "pending", "input_fingerprints": [], "output_fingerprints": [], "evidence": None}
@@ -92,6 +93,25 @@ def finish(state, stage, outputs, evidence):
             raise ValueError(f"output cannot be an input file: {current['path']}")
         if current not in output_fingerprints:
             output_fingerprints.append(current)
+    if index == 0 and state.get("require_adaptation"):
+        named = {}
+        for item in output_fingerprints:
+            name = Path(item["path"]).name
+            if name in named:
+                raise ValueError("ambiguous stage output: " + name)
+            named[name] = item["path"]
+        required = {"effective-plan.md", "plan-adaptation.json", "backlog.md", "tasks.json", "dag-analysis.json"}
+        if not required.issubset(named):
+            raise ValueError("missing plan adaptation or planning outputs")
+        # The planner is installed as a sibling skill in the same skill root.
+        import subprocess
+        import sys
+        helper = Path(__file__).resolve().parents[2] / "critical-path-planner" / "scripts" / "plan_readiness.py"
+        result = subprocess.run([sys.executable, str(helper), "check", state["plan"]["path"],
+                                 named["effective-plan.md"], named["plan-adaptation.json"]],
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise ValueError("plan readiness check failed: " + result.stderr.strip())
     record = state["stages"][stage]
     record.update(status="completed", output_fingerprints=output_fingerprints, evidence=evidence.strip())
     state["active_stage"] = None
@@ -186,7 +206,7 @@ def _write(path, state, refuse_existing=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("init"); p.add_argument("manifest"); p.add_argument("--plan", required=True)
+    p = sub.add_parser("init"); p.add_argument("manifest"); p.add_argument("--plan", required=True); p.add_argument("--require-adaptation", action="store_true")
     p = sub.add_parser("start"); p.add_argument("manifest"); p.add_argument("--stage", required=True)
     p = sub.add_parser("finish"); p.add_argument("manifest"); p.add_argument("--stage", required=True); p.add_argument("--outputs", nargs="+", required=True); p.add_argument("--evidence", required=True)
     p = sub.add_parser("fail"); p.add_argument("manifest"); p.add_argument("--stage", required=True); p.add_argument("--reason", required=True)
@@ -195,7 +215,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "init":
-            state = init(args.plan)
+            state = init(args.plan, require_adaptation=args.require_adaptation)
             _write(args.manifest, state, refuse_existing=True)
             return 0
         state = _read(args.manifest)

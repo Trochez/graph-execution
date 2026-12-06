@@ -11,13 +11,15 @@ Read each installed skill as the stage begins and perform its actual workflow. A
 Initialize and advance gates through the bundled Python CLI (resolve `<skill-dir>`):
 
 ```bash
-python3 <skill-dir>/scripts/stage_gate.py init <run>/pipeline.json --plan <plan.md>
+python3 <skill-dir>/scripts/stage_gate.py init <run>/pipeline.json --plan <plan.md> --require-adaptation
 python3 <skill-dir>/scripts/stage_gate.py start <run>/pipeline.json --stage critical-path-planner
 # Apply the actual skill, wait for its work to finish, then verify the stage gate.
-python3 <skill-dir>/scripts/stage_gate.py finish <run>/pipeline.json --stage critical-path-planner --outputs <backlog.md> <tasks.json> <dag-analysis.json> --evidence "Completed workflow; coverage reviewed; DAG check passed; no pending stage work"
+python3 <skill-dir>/scripts/stage_gate.py finish <run>/pipeline.json --stage critical-path-planner --outputs <effective-plan.md> <plan-adaptation.json> <backlog.md> <tasks.json> <dag-analysis.json> --evidence "Completed workflow; coverage reviewed; DAG check passed; no pending stage work"
 ```
 
 Repeat `start` and `finish` with the exact names `backlog-team-designer` and `native-plan-executor`, in order. Use concrete evidence, including relevant check commands/results and report paths. The helper requires nonempty evidence but cannot prove that prose is true. Never substitute an assertion for inspecting actual artifacts, runtime activity and check output.
+
+Use the required-adaptation flag for all new GExec runs; old manifests remain readable. The gate checks the receipt and derived plan through the installed sibling planner helper before accepting stage 1. Semantic validation remains the master's responsibility.
 
 Each start snapshots source-plan and predecessor output fingerprints. Only the active stage can finish or fail. Every predecessor must be complete with unchanged inputs/outputs. A finish requires unchanged inputs, existing output files and evidence. It clears the active stage only after the master has established the semantic gate below. The helper is single-writer support; it does not coordinate concurrent masters, enforce thread termination or prevent someone calling unrelated tools outside the workflow.
 
@@ -27,14 +29,14 @@ Inputs: original `.md` plan, governing repository instructions and original cons
 
 Invoke/apply `$critical-path-planner`. Gate:
 - Full workflow finished, any stage agents/processes joined and no pending work/writers.
-- `backlog.md`, `tasks.json`, `dag-analysis.json` exist and are parseable where structured.
+- `effective-plan.md`, `plan-adaptation.json`, `backlog.md`, `tasks.json`, `dag-analysis.json` exist and are parseable where structured.
 - Every in-scope requirement maps to tasks and observable completion proofs.
 - Task IDs/dependency references are valid; DAG computation succeeds; critical/parallel branches and uncertainty are represented.
 - No unresolved blocker that prevents a usable backlog; no source-plan changes or implementation-agent launch.
 
 Run the planner's own DAG helper for the generated tasks if its successful evidence is not fresh. Record the actual source requirement coverage inspection and command result. A document called 'backlog' alone is insufficient.
 
-The stage 1 receipt contains all three artifacts. Stage 2 consumes those exact paths; pass runtime/role/capacity constraints already known from the user/environment without doing stage 2's design early.
+The stage 1 receipt contains all five artifacts. Verify the adaptation receipt against the original and effective plan using the planner helper; inspect requirement preservation and route feasibility. The original fingerprint is tracked by the manifest and both adaptation artifacts are tracked as stage outputs. A blocked adaptation cannot pass the gate. Stage 2 consumes those exact paths; pass runtime/role/capacity constraints already known from the user/environment without doing stage 2's design early.
 
 ## Stage 2 — team handoff
 
@@ -54,9 +56,9 @@ Record all four output paths and validation evidence. A provisional 'recommended
 
 ## Stage 3 — implementation completion
 
-Inputs: original plan, validated stage 1 backlog/tasks and stage 2 team. Apply `$native-plan-executor` in the active master lane. This explicit wrapper instruction supplies the separate execution handoff required by the two planning skills; it does not make those planning skills implement anything.
+Inputs: original plan, exact stage 1 effective plan and adaptation receipt, validated stage 1 backlog/tasks and stage 2 team. Apply `$native-plan-executor` in the active master lane. This explicit wrapper instruction supplies the separate execution handoff required by the two planning skills; it does not make those planning skills implement anything.
 
-Preserve its current native model selection, logical reporting, master proxy spawning, capacity phases, write ownership and bounded repair rules. No wrapper-specific agent hierarchy or global model-config changes are needed. Native subagents may execute ready tasks in parallel inside stage 3; that does not permit concurrent planning stages.
+Preserve its current native model selection, logical reporting, master proxy spawning, capacity phases, write ownership and bounded repair rules. No wrapper-specific agent hierarchy or global model-config changes are needed. On Forge apply its native protocol and verify live capabilities, routing and quiescence. Native subagents may execute ready tasks in parallel inside stage 3; that does not permit concurrent planning stages.
 
 Gate:
 - All in-scope tasks implemented, integrated and verified according to the plan.

@@ -1,0 +1,22 @@
+name: Skill contracts
+on:
+  push:
+    branches: [main, "feat/forge-native-plan-adaptation"]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  skill-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run all skill unit tests
+        run: |
+          set -eu
+          for scripts in skills/*/scripts; do
+            python -m unittest discover -s "$scripts" -p 'test_*.py' -v
+          done
