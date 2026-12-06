@@ -7,6 +7,7 @@ This skill is an instruction package, not a portable process with a guaranteed `
 Use these signals in descending priority:
 
 1. Inspect the native tools **currently offered to the active agent** and their schemas.
+   - **Forge native:** live `spawn_agents` with an `agents` array containing `task` entries and trusted Forge identity or distinctive schema. Inspect `send_to_agent`, `list_subagents`, `wait_for_subagents`, `steer_subagent`, `cancel_subagent`, and detached support separately. Synchronous fan-out is valid without detached tools. `list_sessions`/`message_session` address independent sessions, not own children.
    - **Cline team:** native `team_spawn_teammate` with `team_task`/`team_run_task`/`team_status` and mailbox/wait equivalents.
    - **Codex:** native Codex subagent collaboration tools (such as `spawn_agent`, `send_message`, `followup_task`, `list_agents`, `wait_agent`) with Codex-specific schema/host identity.
    - **Cline subagent:** Cline `spawn_agent` / configured `subagent_<name>` tools in a Cline-identified session, but no usable team tools. A Cline subagent call returns a focused result, not a persistent Codex-style agent thread.
@@ -22,8 +23,8 @@ Before any model selection or spawning, record in the run's `execution.json`:
 ```json
 {
   "runtime": {
-    "host": "codex | cline",
-    "mode": "codex-native | cline-team | cline-subagent",
+    "host": "codex | cline | forge",
+    "mode": "codex-native | cline-team | cline-subagent | forge-native",
     "evidence": ["trusted host and matching live tool/schema identifiers"],
     "capabilities": {
       "spawn": true,
@@ -37,12 +38,13 @@ Before any model selection or spawning, record in the run's `execution.json`:
 }
 ```
 
-The above is a shape, not an instruction to assume any capability. Record only observed values. On resume, re-resolve runtime and reconcile existing native identities. Never reuse a Codex thread ID as a Cline teammate/run ID or vice versa. A host or delegation-mode change requires explicit reconciliation and, if live identities cannot be safely transferred, a new run; do not claim continuity of a dead native team.
+The above is a shape, not an instruction to assume any capability. Record only observed values. On resume, re-resolve runtime and reconcile existing native identities. Never reuse a Codex thread ID as a Cline teammate/run ID or vice versa; never reuse either as a Forge child ID. A host or delegation-mode change requires explicit reconciliation and, if live identities cannot be safely transferred, a new run; do not claim continuity of a dead native team.
 
 ## Selected protocol
 
 - `codex-native`: follow [native-protocol.md](native-protocol.md) and current Codex subagent tool schema.
 - `cline-team` / `cline-subagent`: follow [cline-protocol.md](cline-protocol.md) and current Cline team/subagent tool schema.
+- `forge-native`: follow [forge-protocol.md](forge-protocol.md) and actual Forge schemas.
 - Any unsupported or ambiguous capability needed by a mandatory team definition: report a **blocked** result with the missing tool/role/model control. Do not substitute simulated agents, CLI subprocesses, unapproved models or untracked coordination.
 
 Use one master (the current root agent) in all modes. The plan and team definition remain the source of truth; runtime adaptation changes *how* assignments are delivered, not *who* owns them or their acceptance criteria.

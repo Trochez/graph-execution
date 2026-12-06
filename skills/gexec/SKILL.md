@@ -19,21 +19,23 @@ Resolve the source plan, target workspace and governing instructions. Verify all
 
 This wrapper invocation requests the full chain, including local implementation at stage 3. Preserve source scope and authorization boundaries; it does not imply deployment, pushing commits or unrelated external actions. Creating or inspecting this wrapper alone does not launch an application plan.
 
+On Forge invoke `/skill gexec` with the Markdown path in the request. Resolve the installed SKILL.md files and apply each directly at its stage; `$skill` is Codex notation, not a Forge tool. Inspect live host capabilities without dispatching implementation agents.
+
 Read [the sequential stage protocol](references/stages.md). Create a fresh run directory and initialize its manifest with the bundled gate helper, or reconcile an explicitly resumed run. Dependency availability and destination checks may happen before stage 1; later-stage analysis, staffing decisions and implementation may not.
 
 ## Run the stages
 
 The active master coordinates the sequence. Load and apply each constituent skill's actual instructions when its turn starts. Do not dispatch different stages concurrently, prepare speculative downstream work, or run a later stage while the current one repairs artifacts.
 
-- **Stage 1:** Apply `$critical-path-planner` to the original Markdown plan. Validate the complete task/dependency bundle and source coverage. It produces the backlog; it does not design or launch the execution team.
+- **Stage 1:** Apply `critical-path-planner` to the original Markdown plan. First perform its automatic plan-readiness and adaptation protocol; preserve the original, generate and validate `effective-plan.md` and `plan-adaptation.json`, and use the effective plan for decomposition. Validate the complete task/dependency bundle and source coverage. It produces the backlog; it does not design or launch the execution team.
 - **Stage 2:** Only after stage 1's verified completion, apply `$backlog-team-designer` to that run's validated backlog/tasks and original constraints. Validate complete ownership and a feasible team definition. It does not launch implementation agents.
-- **Stage 3:** Only after stage 2's verified completion, apply `$native-plan-executor` using the original plan, the exact validated backlog and team definition. Have the executor resolve the **active Codex or Cline native runtime** before model routing or delegation; do not change hosts mid-run. Follow its host-specific native-agent, model-routing, ownership and verification policies through full implementation.
+- **Stage 3:** Only after stage 2's verified completion, apply `$native-plan-executor` using the effective plan, original source and adaptation receipt, the exact validated backlog and team definition. Have the executor resolve the **active Codex, Cline or Forge native runtime** before model routing or delegation; do not change hosts mid-run. Follow its host-specific native-agent, model-routing, ownership and verification policies through full implementation.
 
 Keep each stage's outputs in its own run subdirectory. Record actual artifact paths and fingerprints; never choose another run's files by filename alone. Use the protocol's semantic checks before marking a stage completed. The helper guards manifest transitions and stale files, not actual agent runtime behavior; the master must verify no work or writers remain from the finishing stage.
 
 ## Failure, resume and completion
 
-Allow one focused repair within a failed stage and revalidate it. Keep successors unstarted. If repair is unsuccessful, record a blocked stage and stop with evidence and a resumable handoff; do not loop or skip ahead.
+Allow one focused repair within a failed stage and revalidate it. Missing plan structure, dependencies, estimates, acceptance checks and feasible execution routes are repairable; do not stop solely because the input Markdown is not execution-ready. When a downstream gate detects a repairable upstream defect, reconcile writers, invalidate from the earliest affected stage, regenerate affected artifacts once, then revalidate sequentially. Preserve fixed requirements and authorization. Keep successors unstarted. If repair is unsuccessful, record a blocked stage and stop with evidence and a resumable handoff; do not loop or skip ahead.
 
 On resume, reconcile live agents and partial changes first. Reuse a completed stage only when its inputs, outputs and completion evidence remain valid. Restart from the earliest affected stage after invalidating downstream receipts. Preserve artifacts and implementation changes; reconcile them rather than deleting or blindly replaying work.
 

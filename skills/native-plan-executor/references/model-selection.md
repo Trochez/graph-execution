@@ -2,9 +2,11 @@
 
 ## Discovery and cost-benefit review
 
-Before spawning any implementation/review agent, enumerate every model actually selectable by the **active host** (Codex or Cline) and the enabled provider/agent configuration. Record exact IDs, supported overrides/efforts, inventory source, retrieval time and coverage. Inspect role-level restrictions; a role can prevent an otherwise advertised model from being used. Do not hard-code a model list or infer account availability from model names.
+Before spawning any implementation/review agent, enumerate every model actually selectable by the **active host** (Codex, Cline or Forge) and the enabled provider/agent configuration. Record exact IDs, supported overrides/efforts, inventory source, retrieval time and coverage. Inspect role-level restrictions; a role can prevent an otherwise advertised model from being used. Do not hard-code a model list or infer account availability from model names.
 
 For Codex, if its connected model-list interface exists, use documented `model/list` and exhaust pagination, requesting hidden entries when supported. For Cline, inspect the current provider's model catalog and any configured `.cline/agents/` profiles through available native configuration/tools; do not assume models from a different provider or the global catalog are eligible for the active session. Treat any catalog as supplemental evidence: intersect it with the actual native routing capabilities. Do not launch another CLI process or extract credentials to obtain a model catalog. An advertised model is not proof of successful subagent routing. If discovery is incomplete, state exactly what is exposed and what cannot be checked; offer a recommendation within that set or ask for a supported user choice. Never describe a partial set as all account models.
+
+For Forge inspect live provider/model catalog and named agent definitions without credentials. Upstream `spawn_agents` accepts named `agent` types, not a generic `model` field. A loaded agent definition with `model: provider::model` hard-pins the model in inspected upstream code. Verify exact canonical ID and profile availability; tier aliases and Mesh routing are not exact pins. Do not alter global settings or bypass approval.
 
 Review the supplied plan/team before ranking leaf candidates. Consider required tools, context/modality, instruction following, coding/review complexity, available verification, expected latency and likely retries/supervision. Prefer the least expensive model likely to complete this work reliably. Show a short comparison of the recommended model and useful alternatives with evidence, limitations and confidence. No mandatory weighted score or invented performance numbers are needed.
 
@@ -19,7 +21,9 @@ Keep **separate, host-wide** selections because provider catalogs and effective 
 - **Codex:** existing default `<CODEX_HOME>/native-plan-executor/model-policy.json`, or `~/.codex/native-plan-executor/model-policy.json` when unset. Existing Codex approvals are not migrated or overwritten.
 - **Cline:** `~/.cline/native-plan-executor/model-policy.json`. Pass this path to the existing helper using `--config`; its historical default remains Codex for backward compatibility. On Windows PowerShell, substitute `python` for `python3` if needed, and use `$HOME\.cline\native-plan-executor\model-policy.json`.
 
-Each file is one user-wide choice across projects **within its own host**, separate from provider credentials, global model settings, installed agent profiles and execution records. Do not share a Codex approval with Cline (or vice versa) without a new explicit confirmation. No credentials belong in these files.
+- **Forge:** `~/.forge/native-plan-executor/model-policy.json` (GExec-owned policy, not Forge runtime settings). Pass `--config` explicitly to `status` and `confirm`; use the equivalent `$HOME` path on Windows.
+
+Each file is one user-wide choice across projects **within its own host**, separate from provider credentials, global model settings, installed agent profiles and execution records. Do not share approvals across Codex, Cline and Forge without a new explicit confirmation. No credentials belong in these files.
 
 Use the bundled helper with the complete current advertised inventory (replace example IDs with discovered exact IDs):
 
@@ -47,7 +51,7 @@ No approved model is pre-seeded during skill installation. In particular, histor
 
 ## Dispatch and changes during execution
 
-Record the config receipt, current inventory/coverage, capability check, requested model and any exposed effective routing in the run's execution record. Enforce the exact approved model with the host's supported native routing mechanism (Codex explicit model or profile; Cline configured agent `modelId`/provider override where supported). If the active Cline team tool cannot pin a different model for a teammate, do not rely on prompt wording or assume it inherits the confirmed leaf model: use an actually supported profile/interface or report a blocker. Master/non-leaf routing remains as defined in the execution protocol.
+Record the config receipt, current inventory/coverage, capability check, requested model and any exposed effective routing in the run's execution record. Enforce the exact approved model with the host's supported native routing mechanism (Codex explicit model or profile; Cline configured agent `modelId`/provider override where supported; Forge verified named agent hard pin). If the active Cline team tool cannot pin a different model for a teammate, do not rely on prompt wording or assume it inherits the confirmed leaf model: use an actually supported profile/interface or report a blocker. Master/non-leaf routing remains as defined in the execution protocol.
 
 The monthly check happens at invocation, including a resumed invocation. Do not interrupt a running team merely because the clock crosses a month boundary mid-run. On resume, reconcile existing agents first; a newly confirmed choice governs new dispatch. Existing agents may be reused only if their recorded model selection matches; finish/reconcile active writes before an explicitly recorded replacement, preserving logical agent roles and task ownership. Do not assume a message changes an existing agent's model.
 
