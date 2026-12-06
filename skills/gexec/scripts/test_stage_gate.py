@@ -30,6 +30,28 @@ class StageGateTests(unittest.TestCase):
         stage_gate.start(self.state, stage)
         stage_gate.finish(self.state, stage, [self.write(output, output)], "verified")
 
+    def test_adaptation_gate_requires_and_validates_receipt(self):
+        self.state = stage_gate.init(self.plan, require_adaptation=True)
+        stage_gate.start(self.state, "critical-path-planner")
+        with self.assertRaisesRegex(ValueError, "missing plan adaptation"):
+            stage_gate.finish(self.state, "critical-path-planner", [self.write("a", "a")], "ok")
+        effective = self.write("effective-plan.md", "adapted")
+        receipt = {"status":"ready","requirements":[{"id":"R1","source":"plan","effective":"adapted","preserved":True}],
+                   "repairs":[{"gap":"structure","change":"add tasks","reason":"contract","source_ids":["R1"]}],
+                   "assumptions":[],"routes":[{"id":"serial","assessment":"baseline"},{"id":"dag","assessment":"parallel"}],
+                   "selected_route":"dag","selection_reason":"independent tasks","blockers":[],
+                   "original_sha256":stage_gate.fingerprint(self.plan)["sha256"],
+                   "effective_sha256":stage_gate.fingerprint(effective)["sha256"]}
+        receipt_path = self.write("plan-adaptation.json", json.dumps(receipt))
+        outputs = [effective, receipt_path, self.write("backlog.md","backlog"),
+                   self.write("tasks.json","{}"), self.write("dag-analysis.json","{}")]
+        effective.write_text("tampered")
+        with self.assertRaisesRegex(ValueError, "readiness check failed"):
+            stage_gate.finish(self.state, "critical-path-planner", outputs, "ok")
+        effective.write_text("adapted")
+        stage_gate.finish(self.state, "critical-path-planner", outputs, "verified")
+        stage_gate.start(self.state, "backlog-team-designer")
+
     def test_order_barrier_and_blocked_transition(self):
         with self.assertRaises(ValueError):
             stage_gate.start(self.state, "backlog-team-designer")

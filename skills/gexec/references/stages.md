@@ -11,13 +11,15 @@ Read each installed skill as the stage begins and perform its actual workflow. A
 Initialize and advance gates through the bundled Python CLI (resolve `<skill-dir>`):
 
 ```bash
-python3 <skill-dir>/scripts/stage_gate.py init <run>/pipeline.json --plan <plan.md>
+python3 <skill-dir>/scripts/stage_gate.py init <run>/pipeline.json --plan <plan.md> --require-adaptation
 python3 <skill-dir>/scripts/stage_gate.py start <run>/pipeline.json --stage critical-path-planner
 # Apply the actual skill, wait for its work to finish, then verify the stage gate.
 python3 <skill-dir>/scripts/stage_gate.py finish <run>/pipeline.json --stage critical-path-planner --outputs <effective-plan.md> <plan-adaptation.json> <backlog.md> <tasks.json> <dag-analysis.json> --evidence "Completed workflow; coverage reviewed; DAG check passed; no pending stage work"
 ```
 
 Repeat `start` and `finish` with the exact names `backlog-team-designer` and `native-plan-executor`, in order. Use concrete evidence, including relevant check commands/results and report paths. The helper requires nonempty evidence but cannot prove that prose is true. Never substitute an assertion for inspecting actual artifacts, runtime activity and check output.
+
+Use the required-adaptation flag for all new GExec runs; old manifests remain readable. The gate checks the receipt and derived plan through the installed sibling planner helper before accepting stage 1. Semantic validation remains the master's responsibility.
 
 Each start snapshots source-plan and predecessor output fingerprints. Only the active stage can finish or fail. Every predecessor must be complete with unchanged inputs/outputs. A finish requires unchanged inputs, existing output files and evidence. It clears the active stage only after the master has established the semantic gate below. The helper is single-writer support; it does not coordinate concurrent masters, enforce thread termination or prevent someone calling unrelated tools outside the workflow.
 
